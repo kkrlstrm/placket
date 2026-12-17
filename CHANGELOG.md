@@ -8,6 +8,10 @@ This file covers the tool and its Go API. Changes to the protocol's frozen forma
 
 ## Unreleased
 
+### Changed
+
+- `patterns/local-apply/apply.sh`, the applier `placket init approve` points to, records each receipt id it writes in `applied.jsonl` beside it and refuses one recorded already, as `applied`. Where the file cannot be written it stops, exit 1, with a line saying what to do, and takes a kept delivery on standard input with `-`, so a release it stopped on can be given to it again from `kept.jsonl`, as `github-merge`'s applier can. Its README says that a release names no file and no prior state of one. The `github-merge` README no longer says the operator's journal keeps a fetched delivery: it keeps the receipt and the answer call, not the body.
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed
