@@ -54,7 +54,7 @@ In a usage, `<socket flags>` stands for `--key <file> --socket <path> --accord <
 | [`verify`](#verify) | Check a journal's receipts for validity under the mediator's key and, with a founding set, for conformance to the Accord, and print what was checked and what is not claimed. |
 | [`show`](#show) | Decode one receipt without verifying it, and print what it says and what it claims. |
 | [`log`](#log) | Export a verified journal as a log, one row per question, and with `--all` one for every crossing. |
-| [`reconcile`](#reconcile) | Reconcile a journal's receipts with what each state directory kept, and print what was removed, unrecorded or missing. |
+| [`reconcile`](#reconcile) | Reconcile a journal's receipts with what each state directory kept, and print what was removed, unrecorded, missing or not kept. |
 | [`released`](#released) | Say whether a file, a value inside it, or a part the key kept, is a part that crossed to the state directory's key, and under which receipt. |
 | [`version`](#version) | Print which build the binary is: its version, commit, Go release and decision module. |
 
@@ -187,7 +187,7 @@ Usage: `placket bind --key <file> --actor <actor> --mediator <actor> --until <ti
 | `--key <file>` | yes |  | The principal's key file, which signs the binding. |
 | `--actor <actor>` | yes |  | The actor reference the binding is for, as `key ref` prints it. |
 | `--mediator <actor>` | yes |  | The mediator's actor reference, which the binding names. |
-| `--until <time>` | yes |  | When the binding ends: a timestamp in whole seconds, such as 2099-01-01T00:00:00Z. |
+| `--until <time>` | yes |  | The time from which no Accord may be founded with this binding: a timestamp in whole seconds, such as 2099-01-01T00:00:00Z. It is checked at founding only, so the actor keeps its roles after it for the life of the Accord; `verify`, which founds at the journal's first receipt, counts the decisions the actor made at or after it. |
 | `--role <role>` | yes |  | A role the binding gives, such as `decider`; given once per role. |
 | `--policy <file>` | yes |  | The founding set's policy, whose typed hash the binding names. |
 | `--custody <actor>` | yes |  | The actor reference of whoever holds the actor's key: the actor itself, its principal, the mediator's operator or another party. |
@@ -608,7 +608,9 @@ Exit codes: `0`, `3`.
 
 ## `reconcile`
 
-Reconcile a journal's receipts with what each state directory kept, and print what was removed, unrecorded or missing.
+Reconcile a journal's receipts with what each state directory kept, and print what was removed, unrecorded, missing or not kept.
+
+It prints its lists on standard output, and one line per entry on standard error. `removed`: a receipt a state directory kept for a delivery it fetched, which the journal does not hold. `unrecorded`: a crossing or resolution receipt with verdict `pass` addressed to the key of a state directory given, which that directory's delivered receipts do not hold; a judgment receipt queued nothing, so it is never unrecorded. Its line ends `queued` while the journal's `held/` still holds the delivery, and `handed-out` once `held/` no longer holds it: the window handed it out, and the state directory has no line of it in `delivered.jsonl`. Neither the journal nor the state directory then holds the delivery, but a copy elsewhere may: a file `get --out` wrote, which it writes even when it cannot record the delivery, the state directory's `kept.jsonl`, where a `get` that could write neither its record nor the body keeps the body and ends `error file kept`, or the giver's own part, kept by `give --keep`. Look for one before giving again; with none, whoever gave it gives again, for a person to answer again where it was asked. Its entry says the same in `queued`, `true` or `false`; with no `held/` in the journal's directory, the line ends at the receipt id and the entry has no `queued`. A copy of the journal holds `held/` whole or not at all: a `held/` with its files removed makes every unrecorded delivery read as `handed-out`. `missing`: an envelope a state directory kept that no receipt echoes for its key, by `seq`. `unkept`: a release a state directory recorded in `delivered.jsonl` and does not keep in `kept.jsonl`. A line of `kept.jsonl` keeps it when `released --kept` would take that line for it. A fetch leaves a release unkept when it writes its line to `delivered.jsonl` and none to `kept.jsonl`: one cut short between the two files, `get --all` included, a `get` with neither `--keep` nor `--all` that writes the body where it was asked, or any call of the `get` tool of `placket mcp`, which never keeps. A `get --all` that completes keeps each delivery it fetches, so it leaves no release unkept. A `get` that cannot write a body keeps it in `kept.jsonl` and ends `error file kept`; when it cannot keep it either, it ends with the state directory's error instead, and that body is not kept. For an unkept release the state directory does not hold its body, but a copy elsewhere may: what `get` printed, the file `get --out` wrote, or what the `get` tool of `placket mcp` returned. A state directory's `kept.jsonl` that cannot be read is an error naming it, as its `delivered.jsonl` is. `reconcile` reads the journal and the state directories without their locks, so on a running window a fetch under way can show as `handed-out`, or as `unkept`, until it ends: run it again before giving again.
 
 Usage: `placket reconcile --mediator <file> --accord <id> --card <hash> --receipts <dir> --kept <dir>...`
 
@@ -617,7 +619,7 @@ Usage: `placket reconcile --mediator <file> --accord <id> --card <hash> --receip
 | `--mediator <file>` | yes |  | The mediator's key record, as `key record` prints it, under which the receipts are checked. |
 | `--accord <id>` | yes |  | The Accord id. |
 | `--card <hash>` | yes |  | The card hash. |
-| `--receipts <dir>` | yes |  | The journal's directory. |
+| `--receipts <dir>` | yes |  | The journal's directory: its receipts, and the names of its held deliveries, which say what is still queued. |
 | `--kept <dir>` | yes |  | A state directory, given once per directory. |
 | `--json` | no |  | Print the result as one JSON object on standard output. |
 
@@ -692,7 +694,7 @@ Two kinds of code follow another and are not listed here. After `error verify`, 
 | `adapters/client` | `asked` | What the window shows of the question is not the part its ask's receipt names, so nothing was signed; list the questions again. |
 | `adapters/client` | `bad-config` | The labels config is not in its format; fix mediators.json against api/config/mediators.json. |
 | `adapters/client` | `envelope` | The envelope could not be signed; check the key file holds a key. |
-| `adapters/client` | `label-taken` | Two entries of the labels config have one label; give each entry its own label. |
+| `adapters/client` | `label-taken` | Two entries of the labels config have one label, or placket init would add a label the config holds already; give each entry its own label, or give init another --label, and with --dir an empty directory. |
 | `adapters/client` | `mediator-collision` | Two entries of the labels config use one socket for two Accords, one state directory, or one Accord id with no label; give each its own socket, key or label. |
 | `adapters/client` | `rand` | The source of randomness failed; call again. |
 | `adapters/client` | `reply` | The window's reply is not what the call asked for; check the socket reaches this Accord's window. |
