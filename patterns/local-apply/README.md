@@ -41,8 +41,9 @@ That the file holds the text released is the applier's doing, not a receipt's: a
 2. The agent proposes a text, the person accepts it, and `apply.sh` writes it to `accepted.txt`.
 3. The agent proposes another, the person changes it, and `apply.sh` writes the changed text to `changed.txt`.
 4. The agent proposes a third, the person declines it, and `apply.sh` finds nothing released: `declined.txt` is never made.
-5. The agent proposes a fourth, the person accepts it, and `apply.sh` cannot write `missing/again.txt`, since its directory is not there: it stops, exit 1, and writes nothing. Once the directory is made, the release is piped to `apply.sh` again from the applier's `kept.jsonl`, and it writes the file. Piped a second time, the same release is refused `applied`.
-6. The window stops, and `placket verify`, with every party's opening, prints `valid` and `conforms`.
+5. The agent proposes a fourth, the person accepts it, and `apply.sh` cannot write `missing/again.txt`, since its directory is not there: it stops, exit 1, and writes nothing. Once the directory is made, the release is piped to `apply.sh` again from the applier's `kept.jsonl`: first with its receipt id altered, which is refused `body`, then as kept, and it writes the file. Piped a second time, the same release is refused `applied`.
+6. The agent proposes a fifth, the person accepts it, and `apply.sh` runs with an `mv` that always fails first on `PATH`: it cannot rename its new file over `missing/again.txt`, so it stops, exit 1, the file is unchanged, and the receipt id is in `applied.jsonl`. Once the id is taken out, the release piped again from `kept.jsonl` is written.
+7. The window stops, and `placket verify`, with every party's opening, prints `valid` and `conforms`.
 
 ## Making it yours
 
